@@ -1,0 +1,4 @@
+-- Script de création de la base MEDICONNECT (tâche 2.7, Yvon)
+-- Base, tables (utf8mb4) et comptes SQL aux droits minimaux.
+-- Aucun mot de passe réel dans ce fichier : utiliser un mot de passe de démo
+-- ou le fournir au moment de l'exécution.

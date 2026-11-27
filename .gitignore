@@ -1,0 +1,44 @@
+# --- Secrets : ne jamais versionner ---
+app/config/config.php
+.env
+.env.*
+!.env.example
+*.key
+*.p12
+*.pfx
+*-key.pem
+private/
+secrets/
+id_rsa*
+id_ed25519*
+
+# --- Données personnelles : ne jamais versionner ---
+uploads/
+cv/
+*.dump
+*.sql.gz
+dump*.sql
+export*.csv
+
+# --- Journaux ---
+*.log
+logs/
+
+# --- Machines virtuelles ---
+*.vdi
+*.vmdk
+*.ova
+*.ovf
+*.iso
+
+# --- Systèmes et éditeurs ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~
+
+# --- Dépendances PHP ---
+vendor/

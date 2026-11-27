@@ -1,0 +1,15 @@
+# Fins de ligne normalisées (le groupe travaille sous Windows, macOS et Linux)
+* text=auto
+
+# Fichiers exécutés ou lus sur le serveur Debian : toujours LF
+*.sh    text eol=lf
+*.conf  text eol=lf
+*.ini   text eol=lf
+*.sql   text eol=lf
+*.php   text eol=lf
+*.rules text eol=lf
+
+# Binaires
+*.png binary
+*.jpg binary
+*.pdf binary
