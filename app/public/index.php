@@ -1,7 +1,9 @@
 <?php
 
-// 3.1 Formulaire de candidature MEDICONNECT
+// 3.1 Formulaire de candidature MEDICONNECT``
+require_once __DIR__ . '/../src/bootstrap.php';
 
+header('Content-Type: text/html; charset=UTF-8');
 
 $erreurs = [];      // liste des messages à afficher au candidat
 $succes  = false;
@@ -117,7 +119,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php endforeach; ?>
         </ul>
     <?php endif; ?>
-    <form method="post" action="index.php" enctype="multipart/form-data">
+    <form method="post" action="index.php" enctype="multipart/form-data"accept-charset="UTF-8">
         <ul id="erreurs-js"></ul>
         <p>Les champs marqués d'un * sont obligatoires.</p>
 
