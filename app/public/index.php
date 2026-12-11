@@ -1,6 +1,45 @@
 <?php
 
 // 3.1 Formulaire de candidature MEDICONNECT
+
+
+$erreurs = [];      // liste des messages à afficher au candidat
+$succes  = false;
+
+// Ce bloc ne s'exécute que quand le formulaire est envoyé (pas au premier affichage)
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+    // name du champ => intitulé affiché au candidat
+    $obligatoires = [
+        'nom'            => 'Nom',
+        'prenom'         => 'Prénom',
+        'date_naissance' => 'Date de naissance',
+        'lieu_naissance' => 'Lieu de naissance',
+        'diplome'        => 'Niveau de diplôme',
+        'adresse'        => 'Adresse postale',
+        'email'          => 'Adresse mail',
+        'nir'            => 'Numéro de sécurité sociale',
+        'telephone'      => 'Numéro de téléphone',
+    ];
+
+    foreach ($obligatoires as $champ => $libelle) {
+        $valeur = $_POST[$champ] ?? '';
+        if (!is_string($valeur) || trim($valeur) === '') {
+            $erreurs[] = "Le champ « $libelle » est obligatoire.";
+        }
+    }
+
+    // Le CV arrive dans $_FILES, pas dans $_POST
+    if (!isset($_FILES['cv']) || $_FILES['cv']['error'] !== UPLOAD_ERR_OK) {
+        $erreurs[] = "Le CV au format PDF est obligatoire.";
+    }
+
+    if (empty($erreurs)) {
+        $succes = true;
+        // 3.4 : enregistrement en base avec PDO
+    }
+}
+
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -11,7 +50,17 @@
 </head>
 <body>
     <h1>Déposer une candidature</h1>
+        <?php if ($succes): ?>
+        <p>Votre candidature a bien été reçue. Merci.</p>
+    <?php endif; ?>
 
+    <?php if (!empty($erreurs)): ?>
+        <ul>
+            <?php foreach ($erreurs as $erreur): ?>
+                <li><?= htmlspecialchars($erreur, ENT_QUOTES, 'UTF-8') ?></li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
     <form method="post" action="index.php" enctype="multipart/form-data">
         <p>Les champs marqués d'un * sont obligatoires.</p>
 
