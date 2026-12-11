@@ -102,6 +102,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Candidature - MEDICONNECT</title>
+    <script src="js/validation.js" defer></script>
 </head>
 <body>
     <h1>Déposer une candidature</h1>
@@ -117,6 +118,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </ul>
     <?php endif; ?>
     <form method="post" action="index.php" enctype="multipart/form-data">
+        <ul id="erreurs-js"></ul>
         <p>Les champs marqués d'un * sont obligatoires.</p>
 
         <div>
