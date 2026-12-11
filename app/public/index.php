@@ -22,10 +22,65 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'telephone'      => 'Numéro de téléphone',
     ];
 
+    $donnees = [];   // valeurs nettoyées, prêtes pour la base (3.4)
+
     foreach ($obligatoires as $champ => $libelle) {
         $valeur = $_POST[$champ] ?? '';
         if (!is_string($valeur) || trim($valeur) === '') {
-            $erreurs[] = "Le champ « $libelle » est obligatoire.";
+            $erreurs[$champ] = "Le champ « $libelle » est obligatoire.";
+        } else {
+            $donnees[$champ] = trim($valeur);
+        }
+    }
+        // --- 3.2 Validation des formats ---------------------------------
+
+    // Nom, prénom, lieu de naissance : lettres (accents compris), espace, tiret, apostrophe
+    $motif_nom = "/^[\p{L}][\p{L} '\-]{0,99}$/u";
+    foreach (['nom' => 'Nom', 'prenom' => 'Prénom', 'lieu_naissance' => 'Lieu de naissance'] as $champ => $libelle) {
+        if (isset($donnees[$champ]) && !preg_match($motif_nom, $donnees[$champ])) {
+            $erreurs[$champ] = "Le champ « $libelle » ne doit contenir que des lettres, espaces, tirets ou apostrophes.";
+        }
+    }
+
+    // Date de naissance : date réelle, au format AAAA-MM-JJ, antérieure à aujourd'hui
+    if (isset($donnees['date_naissance'])) {
+        $date = DateTime::createFromFormat('!Y-m-d', $donnees['date_naissance']);
+        if (!$date || $date->format('Y-m-d') !== $donnees['date_naissance']) {
+            $erreurs['date_naissance'] = "La date de naissance n'est pas valide.";
+        } elseif ($date >= new DateTime('today')) {
+            $erreurs['date_naissance'] = "La date de naissance doit être antérieure à aujourd'hui.";
+        }
+    }
+
+    // Diplôme : liste blanche
+    $diplomes = ['bac', 'bac2', 'bac3', 'bac5', 'doctorat'];
+    if (isset($donnees['diplome']) && !in_array($donnees['diplome'], $diplomes, true)) {
+        $erreurs['diplome'] = "Veuillez choisir un niveau de diplôme dans la liste.";
+    }
+
+    // Adresse : lettres, chiffres, espaces et , . ' - /
+    if (isset($donnees['adresse']) && !preg_match("/^[\p{L}0-9 ,.'\-\/]{5,255}$/u", $donnees['adresse'])) {
+        $erreurs['adresse'] = "L'adresse postale contient des caractères non autorisés.";
+    }
+
+    // Mail : fonction de validation intégrée à PHP
+    if (isset($donnees['email']) && !filter_var($donnees['email'], FILTER_VALIDATE_EMAIL)) {
+        $erreurs['email'] = "L'adresse mail n'est pas valide.";
+    }
+
+    // NIR : 15 chiffres, commence par 1 ou 2 (espaces tolérés à la saisie)
+    if (isset($donnees['nir'])) {
+        $donnees['nir'] = str_replace(' ', '', $donnees['nir']);
+        if (!preg_match('/^[12][0-9]{14}$/', $donnees['nir'])) {
+            $erreurs['nir'] = "Le numéro de sécurité sociale doit comporter 15 chiffres.";
+        }
+    }
+
+    // Téléphone : on retire espaces, points, tirets ; puis 0X + 8 chiffres ou +33 + 9 chiffres
+    if (isset($donnees['telephone'])) {
+        $donnees['telephone'] = preg_replace('/[\s.\-]/', '', $donnees['telephone']);
+        if (!preg_match('/^(0[1-9][0-9]{8}|\+33[1-9][0-9]{8})$/', $donnees['telephone'])) {
+            $erreurs['telephone'] = "Le numéro de téléphone n'est pas valide.";
         }
     }
 
