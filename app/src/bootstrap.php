@@ -26,3 +26,33 @@ set_exception_handler(function (Throwable $e) {
 set_error_handler(function (int $niveau, string $message, string $fichier, int $ligne) {
     throw new ErrorException($message, 0, $niveau, $fichier, $ligne);
 });
+
+
+// --- 3.4 Session sécurisée et jeton CSRF ---------------------------
+
+session_set_cookie_params([
+    'lifetime' => 0,                          // cookie supprimé à la fermeture du navigateur
+    'path'     => '/',
+    'secure'   => !empty($_SERVER['HTTPS']),  // envoyé seulement en HTTPS (actif sur la VM)
+    'httponly' => true,                       // illisible par JavaScript
+    'samesite' => 'Strict',                   // jamais envoyé depuis un autre site
+]);
+session_start();
+
+// Un jeton aléatoire par session (64 caractères imprévisibles)
+if (empty($_SESSION['csrf'])) {
+    $_SESSION['csrf'] = bin2hex(random_bytes(32));
+}
+
+// Vérifie le jeton reçu (comparaison en temps constant)
+function csrf_valide(): bool
+{
+    $recu = $_POST['csrf'] ?? '';
+    return is_string($recu) && hash_equals($_SESSION['csrf'], $recu);
+}
+
+// Échappement HTML pour tout affichage de donnée (anti-XSS)
+function e(string $texte): string
+{
+    return htmlspecialchars($texte, ENT_QUOTES, 'UTF-8');
+}
