@@ -2,11 +2,13 @@
 
 // 3.1 Formulaire de candidature MEDICONNECT
 require_once __DIR__ . '/../src/bootstrap.php';
+require_once __DIR__ . '/../src/db.php';
+require_once __DIR__ . '/../src/cv.php';
 
 header('Content-Type: text/html; charset=UTF-8');
 
 $erreurs = [];      // liste des messages à afficher au candidat
-$succes  = false;
+$succes  = isset($_GET['envoye']);   // page affichée après la redirection qui suit un envoi réussi
 
 // 3.4 Réaffiche la valeur saisie, échappée contre le XSS
 function ancienne(string $champ): string
@@ -101,15 +103,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        // Le CV arrive dans $_FILES, pas dans $_POST
-        if (!isset($_FILES['cv']) || $_FILES['cv']['error'] !== UPLOAD_ERR_OK) {
-            $erreurs[] = "Le CV au format PDF est obligatoire.";
+        // Le CV arrive dans $_FILES, pas dans $_POST : type réel, taille (voir src/cv.php)
+        $erreur_cv = cv_erreur($_FILES['cv'] ?? null);
+        if ($erreur_cv !== null) {
+            $erreurs['cv'] = $erreur_cv;
         }
 
         if (empty($erreurs)) {
-            $succes = true;
-            // 3.4 : enregistrement en base avec PDO
-            $_POST = [];    // candidature reçue : on ne réaffiche plus rien
+            // 3.4 Enregistrement en base
+            // Requête préparée : la requête SQL et les données voyagent séparément.
+            // Une apostrophe ou un « ' OR 1=1 -- » reste une simple donnée, jamais du SQL.
+            // On se connecte et on prépare AVANT d'écrire le CV : si la base est injoignable,
+            // aucun fichier n'est créé.
+            $requete = db()->prepare(
+                'INSERT INTO candidatures
+                    (nom, prenom, date_naissance, lieu_naissance, diplome, adresse, email, nir, telephone, cv_fichier)
+                 VALUES
+                    (:nom, :prenom, :date_naissance, :lieu_naissance, :diplome, :adresse, :email, :nir, :telephone, :cv_fichier)'
+            );
+
+            $donnees['cv_fichier'] = cv_enregistrer($_FILES['cv']);   // nom aléatoire, hors de public/
+            try {
+                $requete->execute($donnees);
+            } catch (Throwable $e) {
+                cv_supprimer($donnees['cv_fichier']);   // pas de CV orphelin si l'insertion échoue
+                throw $e;                               // message neutre + journal (bootstrap.php)
+            }
+
+            // Post/Redirect/Get : recharger la page ne renvoie pas la candidature une 2e fois
+            header('Location: index.php?envoye=1', true, 303);
+            exit;
         }
     }   // fin du else CSRF
 }
@@ -204,6 +227,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div>
             <label for="cv">CV (PDF) *</label>
             <input type="file" id="cv" name="cv" required accept=".pdf,application/pdf">
+            <small>PDF uniquement, 2 Mo maximum.</small>
         </div>
         
         <button type="submit">Envoyer ma candidature</button>
