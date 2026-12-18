@@ -8,6 +8,16 @@ header('Content-Type: text/html; charset=UTF-8');
 $erreurs = [];      // liste des messages à afficher au candidat
 $succes  = false;
 
+// 3.4 Réaffiche la valeur saisie, échappée contre le XSS
+function ancienne(string $champ): string
+{
+    $valeur = $_POST[$champ] ?? '';
+    if (!is_string($valeur)) {
+        return '';          // ex. nom[]=x envoyé par un attaquant
+    }
+    return e($valeur);
+}
+
 // Ce bloc ne s'exécute que quand le formulaire est envoyé (pas au premier affichage)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // 3.4 Jeton CSRF : vérifié avant tout traitement
@@ -99,6 +109,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (empty($erreurs)) {
             $succes = true;
             // 3.4 : enregistrement en base avec PDO
+            $_POST = [];    // candidature reçue : on ne réaffiche plus rien
         }
     }   // fin du else CSRF
 }
@@ -121,7 +132,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php if (!empty($erreurs)): ?>
         <ul>
             <?php foreach ($erreurs as $erreur): ?>
-                <li><?= htmlspecialchars($erreur, ENT_QUOTES, 'UTF-8') ?></li>
+                <li><?= e($erreur) ?></li>
             <?php endforeach; ?>
         </ul>
     <?php endif; ?>
@@ -132,25 +143,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <div>
             <label for="nom">Nom *</label>
-            <input type="text" id="nom" name="nom" required maxlength="100" autocomplete="family-name">
+            <input type="text" id="nom" name="nom" value="<?= ancienne('nom') ?>" required maxlength="100" autocomplete="family-name">
 
         </div>
 
         <div>
             <label for="prenom">Prénom *</label>
-            <input type="text" id="prenom" name="prenom" required maxlength="100" autocomplete="given-name">
+            <input type="text" id="prenom" name="prenom" value="<?= ancienne('prenom') ?>" required maxlength="100" autocomplete="given-name">
 
         </div>
 
         <div>
             <label for="date_naissance">Date de naissance *</label>
-            <input type="date" id="date_naissance" name="date_naissance" required>
+            <input type="date" id="date_naissance" name="date_naissance" value="<?= ancienne('date_naissance') ?>" required>
 
         </div>
 
          <div>
             <label for="lieu_naissance">Lieu de naissance *</label>
-            <input type="text" id="lieu_naissance" name="lieu_naissance" required maxlength="100">
+            <input type="text" id="lieu_naissance" name="lieu_naissance" value="<?= ancienne('lieu_naissance') ?>" required maxlength="100">
         </div>
 
         <!-- Liste fermée : PHP n'aura qu'à vérifier que la valeur fait partie de la liste -->
@@ -158,23 +169,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <label for="diplome">Niveau de diplôme *</label>
             <select id="diplome" name="diplome" required>
                 <option value="">-- Choisir --</option>
-                <option value="bac">Bac</option>
-                <option value="bac2">Bac+2</option>
-                <option value="bac3">Bac+3</option>
-                <option value="bac5">Bac+5</option>
-                <option value="doctorat">Doctorat</option>
+                <option value="bac" <?= ancienne('diplome') === 'bac' ? 'selected' : '' ?>>Bac</option>
+                <option value="bac2" <?= ancienne('diplome') === 'bac2' ? 'selected' : '' ?>>Bac+2</option>
+                <option value="bac3" <?= ancienne('diplome') === 'bac3' ? 'selected' : '' ?>>Bac+3</option>
+                <option value="bac5" <?= ancienne('diplome') === 'bac5' ? 'selected' : '' ?>>Bac+5</option>
+                <option value="doctorat" <?= ancienne('diplome') === 'doctorat' ? 'selected' : '' ?>>Doctorat</option>
             </select>
         </div>
 
         <div>
             <label for="adresse">Adresse postale *</label>
-            <input type="text" id="adresse" name="adresse" required maxlength="255" autocomplete="street-address">
+            <input type="text" id="adresse" name="adresse" value="<?= ancienne('adresse') ?>" required maxlength="255" autocomplete="street-address">
         </div>
 
         <!-- type="email" : le navigateur vérifie la présence d'un @ (PHP revérifiera) -->
         <div>
             <label for="email">Adresse mail *</label>
-            <input type="email" id="email" name="email" required maxlength="254" autocomplete="email">
+            <input type="email" id="email" name="email" value="<?= ancienne('email') ?>" required maxlength="254" autocomplete="email">
         </div>
 
         <!-- NIR : 15 caractères (13 chiffres + clé de 2). En text et non en number,
@@ -186,7 +197,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <div>
             <label for="telephone">Numéro de téléphone *</label>
-            <input type="tel" id="telephone" name="telephone" required maxlength="20" autocomplete="tel">
+            <input type="tel" id="telephone" name="telephone" value="<?= ancienne('telephone') ?>" required maxlength="20" autocomplete="tel">
         </div>
 
         <!-- accept filtre seulement la fenêtre de choix : le vrai contrôle du type se fera en PHP (bonus B3) -->
